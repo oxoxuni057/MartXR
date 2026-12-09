@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 
-// 주인공(ThirdPersonController)에 붙인다.
-// 상품에 닿으면 담고, 주인공이 걸어간 길을 기록해 그 길 위에 상품을 일정 간격으로 놓는다.
+// 주인공(XR Origin (XR Rig))에 붙인다.
+// 상품을 잡았다 놓으면 담고(XR), pickupRange가 0보다 크면 닿기만 해도 담는다(PC 3인칭 때 방식).
+// 담은 뒤에는 주인공이 걸어간 길을 기록해 그 길 위에 상품을 일정 간격으로 놓는다.
 // 상품을 실제로 옮기는 일은 각 상품의 Follow Target이 맡는다.
 public class ShoppingTrail : MonoBehaviour
 {
@@ -25,6 +27,15 @@ public class ShoppingTrail : MonoBehaviour
     {
         allItems = FindObjectsByType<ShopItem>(FindObjectsSortMode.None);
         path.Add(Flat(transform.position));
+
+        // XR: 상품의 XR Grab Interactable에 '놓으면(Select Exited) 담기'를 연결한다.
+        foreach (ShopItem item in allItems)
+        {
+            XRGrabInteractable grab = item.GetComponent<XRGrabInteractable>();
+            if (grab == null) continue;
+            ShopItem it = item;
+            grab.selectExited.AddListener(args => Pick(it));
+        }
     }
 
     void Update()
@@ -77,19 +88,23 @@ public class ShoppingTrail : MonoBehaviour
     // 주인공 가까이 닿은 상품을 담는다. 매대 위 상품도 옆에 서면 닿도록 높이는 무시한다.
     void CheckPickup()
     {
+        if (pickupRange <= 0f) return;  // 0이면 닿기 담기를 끈다 (XR은 잡아서 담기)
         foreach (ShopItem item in allItems)
         {
-            if (item.picked || !item.enabled) continue;
-            if (shoppingList != null && !shoppingList.Wants(item.itemName)) continue;
             Vector3 d = item.transform.position - transform.position;
             d.y = 0f;
-            if (d.magnitude <= pickupRange)
-            {
-                item.OnPicked(transform);
-                items.Add(item);
-                if (shoppingList != null) shoppingList.Check(item.itemName);
-            }
+            if (d.magnitude <= pickupRange) Pick(item);
         }
+    }
+
+    // 상품 하나를 행렬에 담는다. 목록에 없거나 이미 담은 상품은 무시한다.
+    public void Pick(ShopItem item)
+    {
+        if (item.picked || !item.enabled) return;
+        if (shoppingList != null && !shoppingList.Wants(item.itemName)) return;
+        item.OnPicked(transform);
+        items.Add(item);
+        if (shoppingList != null) shoppingList.Check(item.itemName);
     }
 
     // 각 상품의 Follow Target offset을 '길 위 자기 자리'로 맞춘다.
