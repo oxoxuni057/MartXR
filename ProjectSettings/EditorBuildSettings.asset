@@ -6,8 +6,11 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/XRI_Examples_Main_NoSetup_NoClimb.unity
-    guid: d6be23f3b58f44d89cdd0f6c53e5f761
+    path: Assets/Scenes/Intro.unity
+    guid: 4f5b67ddfec32446eb795b399a6e8989
+  - enabled: 1
+    path: Assets/Scenes/MartXR.unity
+    guid: 64b466cf33df54e1da4e37ce8fe00d0b
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: efb7b87eb8ecd9d46b3a0351222f323f, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: fba6072275013e6448e381f83d131b7f, type: 2}
